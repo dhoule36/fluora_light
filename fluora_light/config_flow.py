@@ -1,43 +1,28 @@
-"""Config flow for wiz_light."""
-
 import voluptuous as vol
-
 from homeassistant import config_entries
+from .const import DOMAIN, CONF_HOSTNAME, CONF_PORT, DEFAULT_PORT
 
-from .const import *
-
-
-
-
-class FluoraFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
-    """Handle a config flow for WiZ Light."""
+class FluoraConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
+    """Handle a config flow for Fluora Light."""
 
     VERSION = 1
 
-    def __init__(self) -> None:
-        self.port = None
-        self.name = None
-        self.hostname = None
-
     async def async_step_user(self, user_input=None):
-        """Handle a flow initialized by the user."""
-        errors = {}
+        """Handle the initial step."""
         if user_input is not None:
-            self.port = user_input[CONF_PORT]
-            self.name = user_input[CONF_NAME]
-            self.hostname = user_input[CONF_HOSTNAME]
-
-            await self.async_set_unique_id(self.hostname, raise_on_progress=False)
-
-            self._abort_if_unique_id_configured()
-            return self.async_create_entry(title=user_input[CONF_NAME], data=user_input)
+            # We explicitly add 'name': 'Fluora Plant' to the data 
+            # so the coordinator finds it later.
+            user_input["name"] = "Fluora Plant"
+            
+            return self.async_create_entry(
+                title=f"Fluora ({user_input[CONF_HOSTNAME]})", 
+                data=user_input
+            )
 
         return self.async_show_form(
-            step_id="user", data_schema=vol.Schema(
-                {
-                    vol.Required(CONF_NAME): str,
-                    vol.Required(CONF_HOSTNAME): str,
-                    vol.Optional(CONF_PORT, default=DEFAULT_PORT): vol.Coerce(int),
-                }
-            ),
-            errors={})
+            step_id="user",
+            data_schema=vol.Schema({
+                vol.Required(CONF_HOSTNAME): str,
+                vol.Optional(CONF_PORT, default=DEFAULT_PORT): int,
+            }),
+        )
