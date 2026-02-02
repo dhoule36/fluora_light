@@ -6,11 +6,11 @@ from homeassistant.const import Platform
 
 from .coordinator import LightCoordinator
 from .api import FluoraAPI
-from .const import DOMAIN
+# Import CONF_HOSTNAME so the code knows what that variable is
+from .const import DOMAIN, CONF_HOSTNAME
 
 LOGGER = logging.getLogger(__name__)
 
-# Aligned with all new platform files
 PLATFORMS = [
     Platform.LIGHT,
     Platform.SELECT,
@@ -24,13 +24,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     hass.data.setdefault(DOMAIN, {})
     
     # Initialize the API helper using the hostname/IP from the config flow
-    # We use CONF_HOSTNAME because that is what your config_flow.py saves
     api = FluoraAPI(entry.data.get(CONF_HOSTNAME))
     
     # Initialize the existing Coordinator
     coordinator = LightCoordinator(hass, entry.entry_id, entry.data)
     
-    # Store both in a dictionary so other files can find them
+    # Store both in a dictionary
     hass.data[DOMAIN][entry.entry_id] = {
         "coordinator": coordinator,
         "api": api
