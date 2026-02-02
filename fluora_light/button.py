@@ -32,20 +32,18 @@ async def async_setup_entry(
 class FluoraButton(ButtonEntity):
     """Button entity for Fluora actions."""
     
-    def __init__(
-        self,
-        api,
-        entry: ConfigEntry,
-        name: str,
-        route: str,
-        icon: str,
-    ):
+    def __init__(self, api, entry: ConfigEntry, name: str, route: str, icon: str):
         """Initialize the button entity."""
         self._api = api
         self._route = route
         self._attr_name = name
         self._attr_icon = icon
         self._attr_unique_id = f"{entry.entry_id}_{name.lower().replace(' ', '_')}"
+        
+        # Link to the main Fluora device
+        self._attr_device_info = {
+            "identifiers": {(DOMAIN, entry.entry_id)},
+        }
         
     async def async_press(self) -> None:
         """Handle the button press."""
