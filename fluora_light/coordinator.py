@@ -40,7 +40,9 @@ class LightCoordinator(DataUpdateCoordinator):
     _concurent_update_state = 0
 
     def __init__(self, hass, device_id, conf):
-        self.name = conf[CONF_NAME]
+        # Instead of self.name = conf[CONF_NAME]
+        # Use .get() which provides a fallback name if one isn't found
+        self.name = conf.get("name", "Fluora Plant")
         self.device_name = self.name
         self.device_id = device_id
         self.hostname = conf[CONF_HOSTNAME]
