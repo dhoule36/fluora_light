@@ -12,6 +12,7 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up Fluora select entities."""
+    # This pulls from the dictionary we set up in __init__.py
     api = hass.data[DOMAIN][entry.entry_id]["api"]
     
     async_add_entities([
@@ -29,6 +30,11 @@ class FluoraAnimationSelect(SelectEntity):
         self._attr_options = ANIMATIONS
         self._attr_current_option = None
         
+        # This keeps the select entity grouped with the Light in the UI
+        self._attr_device_info = {
+            "identifiers": {(DOMAIN, entry.entry_id)},
+        }
+        
     async def async_update(self):
         """Update the current animation."""
         index = await self._api.get_value(ROUTE_ACTIVE_ANIMATION)
@@ -39,5 +45,8 @@ class FluoraAnimationSelect(SelectEntity):
         """Change the selected animation."""
         if option in ANIMATIONS:
             index = ANIMATIONS.index(option)
+            # Sends the numerical index of the animation to the device
             await self._api.set_value(ROUTE_ACTIVE_ANIMATION, index)
             self._attr_current_option = option
+            # Tell HA the state changed so the UI updates immediately
+            self.async_write_ha_state()
