@@ -1,17 +1,16 @@
 from __future__ import annotations
-
+import logging
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
-from homeassistant.const import Platform  # Added this
-from .coordinator import LightCoordinator
-from .api import FluoraAPI  # Added this (Make sure you still do Step 5 to create api.py!)
+from homeassistant.const import Platform
 
-from .const import *
-import logging
+from .coordinator import LightCoordinator
+from .api import FluoraAPI
+from .const import DOMAIN
 
 LOGGER = logging.getLogger(__name__)
 
-# Updated this list to include the new platforms
+# Aligned with all new platform files
 PLATFORMS = [
     Platform.LIGHT,
     Platform.SELECT,
@@ -22,17 +21,16 @@ PLATFORMS = [
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up from a config entry."""
-    LOGGER.debug("Config Entry Setup started")
-
     hass.data.setdefault(DOMAIN, {})
     
-    # 1. Initialize the API
-    api = FluoraAPI(entry.data["host"]) # Assumes "host" is used in your config flow
+    # Initialize the API helper using the IP address from your config
+    # Note: Ensure "host" is the key used in your config_flow.py
+    api = FluoraAPI(entry.data.get("host", entry.data.get("ip_address")))
     
-    # 2. Setup the coordinator (keeping your existing structure)
+    # Initialize the existing Coordinator
     coordinator = LightCoordinator(hass, entry.entry_id, entry.data)
     
-    # 3. Store both in hass.data so the new platforms can find them
+    # Store both in a dictionary so other files can find them
     hass.data[DOMAIN][entry.entry_id] = {
         "coordinator": coordinator,
         "api": api
@@ -52,8 +50,4 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 async def _async_update_listener(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """Handle options update."""
-    # Adjusted to account for the new dictionary structure
-    data = hass.data[DOMAIN][entry.entry_id]
-    instance = data["coordinator"]
-    if entry.title != instance.name:
-        await hass.config_entries.async_reload(entry.entry_id)
+    await hass.config_entries.async_reload(entry.entry_id)
