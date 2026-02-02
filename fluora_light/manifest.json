@@ -1,11 +1,9 @@
 {
   "domain": "fluora_light",
   "name": "Fluora Light",
-  "codeowners": [],
+  "version": "2.0.0",
+  "documentation": "https://github.com/morrisam74/fluora_light/blob/main/fluora_light",
   "dependencies": [],
-  "documentation": "https://github.com/home-assistant/example-custom-config/tree/master/custom_components/example_light/",
-  "iot_class": "local_polling",
-  "requirements": [],
-  "version": "0.1.0",
-  "config_flow": true
+  "codeowners": ["@dhoule36"],
+  "iot_class": "local_polling"
 }
