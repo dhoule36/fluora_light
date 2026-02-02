@@ -21,8 +21,13 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     LOGGER.info('Setting up Fluora Light entry')
-    # Add device
-    async_add_entities([FluoraLightEntity(hass.data[DOMAIN][config_entry.entry_id], light_description)], True)
+    
+    # FIX: Extract the coordinator from the dictionary we created in __init__.py
+    data = hass.data[DOMAIN][config_entry.entry_id]
+    coordinator = data["coordinator"]
+    
+    # Add device using the extracted coordinator
+    async_add_entities([FluoraLightEntity(coordinator, light_description)], True)
 
 
 class FluoraLightEntity(FluoraLightBaseEntity, LightEntity):
