@@ -32,14 +32,7 @@ async def async_setup_entry(
 class FluoraSwitch(SwitchEntity):
     """Switch entity for Fluora features."""
     
-    def __init__(
-        self,
-        api,
-        entry: ConfigEntry,
-        name: str,
-        route: str,
-        icon: str,
-    ):
+    def __init__(self, api, entry: ConfigEntry, name: str, route: str, icon: str):
         """Initialize the switch entity."""
         self._api = api
         self._route = route
@@ -48,16 +41,23 @@ class FluoraSwitch(SwitchEntity):
         self._attr_unique_id = f"{entry.entry_id}_{name.lower().replace(' ', '_')}"
         self._attr_is_on = None
         
+        # Aligns these switches with the main device
+        self._attr_device_info = {
+            "identifiers": {(DOMAIN, entry.entry_id)},
+        }
+        
     async def async_update(self):
         """Update the current state."""
         self._attr_is_on = await self._api.get_value(self._route)
     
     async def async_turn_on(self, **kwargs) -> None:
         """Turn on the switch."""
-        await self._api.set_value(self._route, True)
-        self._attr_is_on = True
+        if await self._api.set_value(self._route, True):
+            self._attr_is_on = True
+            self.async_write_ha_state()
     
     async def async_turn_off(self, **kwargs) -> None:
         """Turn off the switch."""
-        await self._api.set_value(self._route, False)
-        self._attr_is_on = False
+        if await self._api.set_value(self._route, False):
+            self._attr_is_on = False
+            self.async_write_ha_state()
