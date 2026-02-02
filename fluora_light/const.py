@@ -102,3 +102,59 @@ SCENE_HEX_DICT = {EFFECT_PARTY: PARTY_HEX,
                   EFFECT_PURPLE: PURPLE_HEX,
                   EFFECT_YELLOW: YELLOW_HEX}
 
+# Animation routes
+ROUTE_ACTIVE_ANIMATION = "/tdU63ENxy4UG"
+ROUTE_ANIMATION_COLOR = "/VdV1IeK61BuM"
+ROUTE_ANIMATION_SPEED = "/Vd72e0D61BuM"
+ROUTE_ANIMATION_SIZE = "/Vd7XP0X61BuM"
+
+# Palette routes
+ROUTE_PALETTE_HUE = "/ThWnxs65l0sj"
+ROUTE_PALETTE_SATURATION = "/y687U4Zgymsj"
+
+# Audio routes
+ROUTE_AUDIO_GAIN = "/HwBeJeS0ufSp"
+ROUTE_AUDIO_ATTACK = "/HwBeGOxYN5Sp"
+ROUTE_AUDIO_RELEASE = "/HwBeogt1MBDp"
+ROUTE_AUDIO_FILTER = "/HwBeiitcOaSp"
+
+# Light sensor
+ROUTE_LIGHT_SENSOR = "/S53upLXAu7vg"
+
+# Schedule routes
+ROUTE_ON_EVENT_TIME = "/IdW10JvZSDFO"
+ROUTE_ON_EVENT_ENABLED = "/Yo2hqyNKwZi1"
+ROUTE_OFF_EVENT_TIME = "/DigTCtwNc2LP"
+ROUTE_OFF_EVENT_ENABLED = "/4sWOQto7scEX"
+
+# Notifications
+ROUTE_NOTIFY_SUCCESS = "/688jpyvdHMbI"
+ROUTE_NOTIFY_INFO = "/jTAptWtHehEh"
+ROUTE_NOTIFY_FAILURE = "/jybOxYodHMbI"
+ROUTE_HIGHLIGHT = "/JqaMTtpBK87h"
+
+# OTA Updates
+ROUTE_CHECK_UPDATE = "/SnfzIfTkTa8z"
+ROUTE_EXECUTE_UPDATE = "/qX9KIfYcORMt"
+ROUTE_REBOOT = "/iwaaMNQyT9lM"
+
+# Animations list
+ANIMATIONS = [
+    "LeafSwirl",
+    "Snakes",
+    "LeafEQ ♪",
+    "StemEQ ♪",
+    "HueEQ ♪",
+    "BoomClap ♪",
+    "HueCycle",
+    "Rainbow",
+    "RainbowSwirl",
+    "RainbowBloom",
+    "Twinkle",
+    "LeafFade",
+    "StemFade",
+    "SolidColor",
+    "Sweep",
+    "Pulse"
+]
+
