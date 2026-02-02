@@ -23,9 +23,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up from a config entry."""
     hass.data.setdefault(DOMAIN, {})
     
-    # Initialize the API helper using the IP address from your config
-    # Note: Ensure "host" is the key used in your config_flow.py
-    api = FluoraAPI(entry.data.get("host", entry.data.get("ip_address")))
+    # Initialize the API helper using the hostname/IP from the config flow
+    # We use CONF_HOSTNAME because that is what your config_flow.py saves
+    api = FluoraAPI(entry.data.get(CONF_HOSTNAME))
     
     # Initialize the existing Coordinator
     coordinator = LightCoordinator(hass, entry.entry_id, entry.data)
