@@ -16,6 +16,18 @@ from .const import (
     ROUTE_PALETTE_SATURATION,
 )
 
+# Optional: Map names to icons for a better UI
+ICONS = {
+    "Color": "mdi:palette",
+    "Speed": "mdi:speedometer",
+    "Size": "mdi:resize",
+    "Audio Gain": "mdi:volume-high",
+    "Audio Attack": "mdi:waveform",
+    "Audio Release": "mdi:waveform",
+    "Hue": "mdi:color-helper",
+    "Saturation": "mdi:water-percent",
+}
+
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: ConfigEntry,
@@ -40,16 +52,7 @@ async def async_setup_entry(
 class FluoraNumber(NumberEntity):
     """Number entity for Fluora parameters."""
     
-    def __init__(
-        self,
-        api,
-        entry: ConfigEntry,
-        name: str,
-        route: str,
-        min_val: float,
-        max_val: float,
-        step: float,
-    ):
+    def __init__(self, api, entry: ConfigEntry, name: str, route: str, min_val: float, max_val: float, step: float):
         """Initialize the number entity."""
         self._api = api
         self._route = route
@@ -60,6 +63,12 @@ class FluoraNumber(NumberEntity):
         self._attr_native_step = step
         self._attr_mode = NumberMode.SLIDER
         self._attr_native_value = None
+        self._attr_icon = ICONS.get(name, "mdi:tune")
+        
+        # Link to the main Fluora device
+        self._attr_device_info = {
+            "identifiers": {(DOMAIN, entry.entry_id)},
+        }
         
     async def async_update(self):
         """Update the current value."""
@@ -69,3 +78,4 @@ class FluoraNumber(NumberEntity):
         """Set new value."""
         await self._api.set_value(self._route, value)
         self._attr_native_value = value
+        self.async_write_ha_state() # Update UI immediately
