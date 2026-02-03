@@ -1,9 +1,7 @@
 {
   "domain": "fluora_light",
   "name": "Fluora Light",
-  "codeowners": ["@morrisam74"],
   "config_flow": true,
-  "documentation": "https://github.com/morrisam74/fluora_light",
   "iot_class": "local_polling",
-  "version": "1.0.0"
+  "version": "1.1.0"
 }
