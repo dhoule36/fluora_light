@@ -1,21 +1,13 @@
-from __future__ import annotations
-import voluptuous as vol
 from homeassistant import config_entries
+import voluptuous as vol
 
-# Hardcoding these to bypass any potential const.py import errors
-DOMAIN = "fluora_light"
-
-class FluoraConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
+class FluoraConfigFlow(config_entries.ConfigFlow, domain="fluora_light"):
     """Handle a config flow for Fluora Light."""
     VERSION = 1
 
     async def async_step_user(self, user_input=None):
-        """Handle the initial step."""
         if user_input is not None:
-            return self.async_create_entry(
-                title=f"Fluora ({user_input['hostname']})", 
-                data=user_input
-            )
+            return self.async_create_entry(title="Fluora Plant", data=user_input)
 
         return self.async_show_form(
             step_id="user",
