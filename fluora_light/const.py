@@ -1,3 +1,4 @@
+"""Constants for the Fluora Light integration."""
 import logging
 from homeassistant.components.number import NumberEntityDescription
 from homeassistant.components.switch import SwitchEntityDescription
@@ -9,6 +10,7 @@ CONF_HOSTNAME = "hostname"
 CONF_PORT = "port"
 DEFAULT_PORT = 1010
 
+# API Routes
 ROUTE_STATE = "/state"
 ROUTE_SETTINGS = "/settings"
 ROUTE_REBOOT = "/reboot"
@@ -17,6 +19,9 @@ ROUTE_CHECK_UPDATE = "/update/check"
 ROUTE_EXECUTE_UPDATE = "/update/install"
 ROUTE_NOTIFY_SUCCESS = "/notify/success"
 ROUTE_NOTIFY_FAILURE = "/notify/failure"
+
+# Missing variable that caused your latest error:
+EFFECT_AUTO = "Arctic" 
 
 class LightState:
     POWER = "power"
