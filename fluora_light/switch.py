@@ -1,64 +1,62 @@
-"""Switch platform for Fluora Light."""
-from homeassistant.components.switch import SwitchEntity
-from homeassistant.config_entries import ConfigEntry
+"""Switch platform for Fluora."""
+from __future__ import annotations
+
+from homeassistant.components.switch import SwitchEntity, SwitchEntityDescription
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant import config_entries
 
-from .const import (
-    DOMAIN,
-    ROUTE_LIGHT_SENSOR,
-    ROUTE_ON_EVENT_ENABLED,
-    ROUTE_OFF_EVENT_ENABLED,
-    ROUTE_HIGHLIGHT,
-)
+from .const import DOMAIN, SWITCH_ENTITIES
+from .entity import FluoraLightBaseEntity
 
 async def async_setup_entry(
     hass: HomeAssistant,
-    entry: ConfigEntry,
+    config_entry: config_entries.ConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up Fluora switch entities."""
-    api = hass.data[DOMAIN][entry.entry_id]["api"]
-    
-    entities = [
-        FluoraSwitch(api, entry, "Light Sensor", ROUTE_LIGHT_SENSOR, "mdi:brightness-auto"),
-        FluoraSwitch(api, entry, "Schedule On", ROUTE_ON_EVENT_ENABLED, "mdi:clock-start"),
-        FluoraSwitch(api, entry, "Schedule Off", ROUTE_OFF_EVENT_ENABLED, "mdi:clock-end"),
-        FluoraSwitch(api, entry, "Notifications", ROUTE_HIGHLIGHT, "mdi:bell"),
-    ]
-    
-    async_add_entities(entities)
+    data = hass.data[DOMAIN][config_entry.entry_id]
+    coordinator = data["coordinator"]
+    api = data["api"]
 
-class FluoraSwitch(SwitchEntity):
-    """Switch entity for Fluora features."""
-    
-    def __init__(self, api, entry: ConfigEntry, name: str, route: str, icon: str):
-        """Initialize the switch entity."""
+    async_add_entities(
+        [
+            FluoraSwitchEntity(coordinator, api, description)
+            for description in SWITCH_ENTITIES
+        ],
+        True,
+    )
+
+
+class FluoraSwitchEntity(FluoraLightBaseEntity, SwitchEntity):
+    """Representation of a Fluora switch entity."""
+
+    def __init__(self, coordinator, api, description: SwitchEntityDescription) -> None:
+        """Initialize the switch."""
+        super().__init__(coordinator, description)
         self._api = api
-        self._route = route
-        self._attr_name = name
-        self._attr_icon = icon
-        self._attr_unique_id = f"{entry.entry_id}_{name.lower().replace(' ', '_')}"
-        self._attr_is_on = None
+        self._route = description.key
+
+    @property
+    def is_on(self) -> bool:
+        """Return the state of the switch from the coordinator."""
+        # Using .get() prevents KeyError crashes if state is missing
+        return self.coordinator.data.get(self.entity_description.key, False)
+
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        """Turn the switch on instantly (Optimistic)."""
+        # Update local data and UI immediately
+        self.coordinator.data[self.entity_description.key] = True
+        self.async_write_ha_state()
         
-        # Aligns these switches with the main device
-        self._attr_device_info = {
-            "identifiers": {(DOMAIN, entry.entry_id)},
-        }
+        # Send to API in background
+        await self._api.set_value(self._route, True)
+
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        """Turn the switch off instantly (Optimistic)."""
+        # Update local data and UI immediately
+        self.coordinator.data[self.entity_description.key] = False
+        self.async_write_ha_state()
         
-    async def async_update(self):
-        """Update the current state."""
-        self._attr_is_on = await self._api.get_value(self._route)
-    
-    async def async_turn_on(self, **kwargs) -> None:
-        """Turn on the switch."""
-        if await self._api.set_value(self._route, True):
-            self.async_write_ha_state()
-            self._attr_is_on = True
-    
-    async def async_turn_off(self, **kwargs) -> None:
-        """Turn off the switch."""
-        if await self._api.set_value(self._route, False):
-            self.async_write_ha_state()
-            self._attr_is_on = False
-            
+        # Send to API in background
+        await self._api.set_value(self._route, False)
