@@ -77,5 +77,6 @@ class FluoraNumber(NumberEntity):
     async def async_set_native_value(self, value: float) -> None:
         """Set new value."""
         await self._api.set_value(self._route, value)
-        self._attr_native_value = value
         self.async_write_ha_state() # Update UI immediately
+        self._attr_native_value = value
+        
