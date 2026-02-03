@@ -20,12 +20,14 @@ class LightCoordinator(DataUpdateCoordinator):
             LightState.EFFECT: EFFECT_AUTO,
         }
 
-    async def _async_update_data(self):
-        # Fetch status from plant
-        data = await self.api.get_value(ROUTE_STATE)
-        if data:
-            self.state.update(data)
-        return data
+# In coordinator.py, inside _async_update_data
+async def _async_update_data(self):
+    # Fetch the actual state and the actual animation list from the plant
+    state = await self.api.get_value(ROUTE_STATE)
+    # If the plant provides a list of animations, we store it here
+    if state and "animations" in state:
+        self.actual_animations = state["animations"]
+    return state
 
     async def async_update_state(self, key, value):
         # Update local state immediately for speed
