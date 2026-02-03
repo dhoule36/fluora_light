@@ -4,8 +4,10 @@ from .entity import FluoraLightBaseEntity
 
 async def async_setup_entry(hass, entry, async_add_entities):
     data = hass.data[DOMAIN][entry.entry_id]
-    # Explicitly naming it helps it appear in the dashboard
-    async_add_entities([FluoraLightEntity(data["coordinator"], LightEntityDescription(key="light", name="Plant Power"))], True)
+    coordinator = data["coordinator"]
+    
+    # We pass the entry_id as a unique base to ensure it links to the device
+    async_add_entities([FluoraLightEntity(coordinator, entry.entry_id)], True)
 
 class FluoraLightEntity(FluoraLightBaseEntity, LightEntity):
     _attr_has_entity_name = True
