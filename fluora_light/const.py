@@ -19,15 +19,19 @@ ROUTE_CHECK_UPDATE = "/update/check"
 ROUTE_EXECUTE_UPDATE = "/update/install"
 ROUTE_NOTIFY_SUCCESS = "/notify/success"
 ROUTE_NOTIFY_FAILURE = "/notify/failure"
+ROUTE_ACTIVE_ANIMATION = "/state"
 
-# Missing variable that caused your latest error:
+# Animation & State Constants
 EFFECT_AUTO = "Arctic" 
+EFFECT_LIST = ["Arctic", "Autumn", "Borealis", "Campfire", "Candy", "Deepspace", "Fairytale", "Firefly", "Gala", "Glow", "Horizon", "Jungle", "Lotus", "Neon", "Ocean", "Orbit", "Pastel", "Rainbow", "Saffron", "Sakura", "Solar", "Starlight", "Sunset", "Tropical"]
+ANIMATIONS = EFFECT_LIST  # Added this to fix your latest error
 
 class LightState:
     POWER = "power"
     BRIGHTNESS = "brightness"
     EFFECT = "effect"
 
+# Entity Descriptions
 NUMBER_ENTITIES = [
     NumberEntityDescription(key="color", name="Color"),
     NumberEntityDescription(key="hue", name="Hue"),
@@ -40,5 +44,3 @@ SWITCH_ENTITIES = [
     SwitchEntityDescription(key="light_sensor", name="Light Sensor"),
     SwitchEntityDescription(key="notifications", name="Notifications"),
 ]
-
-EFFECT_LIST = ["Arctic", "Autumn", "Borealis", "Campfire", "Candy", "Deepspace", "Fairytale", "Firefly", "Gala", "Glow", "Horizon", "Jungle", "Lotus", "Neon", "Ocean", "Orbit", "Pastel", "Rainbow", "Saffron", "Sakura", "Solar", "Starlight", "Sunset", "Tropical"]
