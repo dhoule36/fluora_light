@@ -2,6 +2,8 @@ import asyncio
 import datetime as dt
 from enum import StrEnum
 import socket
+import logging
+_LOGGER = logging.getLogger(__name__)
 
 from homeassistant.components.light import (
     ATTR_BRIGHTNESS,
