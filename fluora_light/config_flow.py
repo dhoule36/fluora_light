@@ -4,16 +4,13 @@ from .const import DOMAIN, CONF_HOSTNAME, CONF_PORT, DEFAULT_PORT
 
 class FluoraConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     """Handle a config flow for Fluora Light."""
-
     VERSION = 1
 
     async def async_step_user(self, user_input=None):
-        """Handle the initial step."""
+        """Handle the initial setup step."""
         if user_input is not None:
-            # We explicitly add 'name': 'Fluora Plant' to the data 
-            # so the coordinator finds it later.
+            # We force a name so the coordinator doesn't crash
             user_input["name"] = "Fluora Plant"
-            
             return self.async_create_entry(
                 title=f"Fluora ({user_input[CONF_HOSTNAME]})", 
                 data=user_input
