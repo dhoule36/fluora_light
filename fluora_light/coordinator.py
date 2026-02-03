@@ -52,7 +52,7 @@ class LightCoordinator(DataUpdateCoordinator):
 
         """Initialize coordinator parent"""
     super().__init__(hass, _LOGGER, name=DOMAIN, update_interval=timedelta(seconds=10))
-        )
+        
         self.ip_address = "0.0.0.0"
         self.light_socket = None
 
