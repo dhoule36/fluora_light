@@ -34,7 +34,7 @@ SWITCH_ENTITIES = [
     SwitchEntityDescription(key="light_sensor", name="Light Sensor"),
     SwitchEntityDescription(key="notifications", name="Notifications"),
 ]
-
+EFFECT_AUTO = "Rainbow" # Or whichever effect you want as the default
 EFFECT_LIST = [
     "Arctic", "Autumn", "Borealis", "Campfire", "Candy", "Deepspace",
     "Fairytale", "Firefly", "Gala", "Glow", "Horizon", "Jungle",
