@@ -56,25 +56,30 @@ class FluoraLightEntity(FluoraLightBaseEntity, LightEntity):
     def is_on(self) -> bool:
         return self.coordinator.state[LightState.POWER]
 
-    async def async_turn_on(self, **kwargs: Any) -> None:
-        """turn on"""
-        if not self.is_on:
-            self.coordinator.state[LightState.POWER] = True
-            self.async_write_ha_state()
+async def async_turn_on(self, **kwargs: Any) -> None:
+        """Turn on the light and update UI immediately."""
+        # 1. Update internal state and UI instantly
+        self.coordinator.state[LightState.POWER] = True
+        
+        if ATTR_BRIGHTNESS in kwargs:
+            self.coordinator.state[LightState.BRIGHTNESS] = kwargs[ATTR_BRIGHTNESS]
+        if ATTR_EFFECT in kwargs:
+            self.coordinator.state[LightState.EFFECT] = kwargs[ATTR_EFFECT]
+            
+        self.async_write_ha_state()
+
+        # 2. Send the commands to the plant in the background
+        if ATTR_BRIGHTNESS in kwargs:
+            await self.coordinator.async_update_state(LightState.BRIGHTNESS, kwargs[ATTR_BRIGHTNESS])
+        elif ATTR_EFFECT in kwargs:
+            await self.coordinator.async_update_state(LightState.EFFECT, kwargs[ATTR_EFFECT])
+        else:
+            # Just a standard power on
             await self.coordinator.async_update_state(LightState.POWER, True)
 
-        if ATTR_BRIGHTNESS in kwargs:
-            await self.coordinator.async_update_state(
-                LightState.BRIGHTNESS, kwargs[ATTR_BRIGHTNESS]
-            )
-        if ATTR_EFFECT in kwargs:
-            await self.coordinator.async_update_state(
-                LightState.EFFECT, kwargs[ATTR_EFFECT]
-            )
-
     async def async_turn_off(self, **kwargs: Any) -> None:
-        """turn off"""
-        if self.is_on:
-            self.coordinator.state[LightState.POWER] = False
-            self.async_write_ha_state()
+        """Turn off the light and update UI immediately."""
+        self.coordinator.state[LightState.POWER] = False
+        self.async_write_ha_state() # UI flips OFF now
+        
         await self.coordinator.async_update_state(LightState.POWER, False)
