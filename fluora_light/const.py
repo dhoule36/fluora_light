@@ -10,14 +10,18 @@ CONF_HOSTNAME = "hostname"
 CONF_PORT = "port"
 DEFAULT_PORT = 1010
 
-# All API Routes required by button.py, select.py, etc.
+# API Routes
 ROUTE_STATE = "/state"
 ROUTE_SETTINGS = "/settings"
 ROUTE_ACTIVE_ANIMATION = "/state"
 ROUTE_REBOOT = "/reboot"
 ROUTE_RESET = "/reset"
-ROUTE_CHECK_UPDATE = "/update/check"  # Added this to fix your current error
-ROUTE_INSTALL_UPDATE = "/update/install" # Added for completeness
+
+# Update Routes - Added all variations to fix the Button imports
+ROUTE_CHECK_UPDATE = "/update/check"
+ROUTE_INSTALL_UPDATE = "/update/install"
+ROUTE_EXECUTE_UPDATE = "/update/install"  # This fixes your current error
+ROUTE_UPDATE_STATUS = "/update/status"
 
 # Light States
 class LightState:
