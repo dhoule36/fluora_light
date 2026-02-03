@@ -13,7 +13,9 @@ DEFAULT_PORT = 1010
 # API Routes
 ROUTE_STATE = "/state"
 ROUTE_SETTINGS = "/settings"
-ROUTE_ACTIVE_ANIMATION = "/state" # Route for animation selection
+ROUTE_ACTIVE_ANIMATION = "/state"
+ROUTE_REBOOT = "/reboot"   # Added this back for button.py
+ROUTE_RESET = "/reset"     # Added this back for button.py
 
 # Light States
 class LightState:
@@ -21,7 +23,7 @@ class LightState:
     BRIGHTNESS = "brightness"
     EFFECT = "effect"
 
-# This matches what select.py is looking for
+# Animation Settings
 EFFECT_LIST = [
     "Arctic", "Autumn", "Borealis", "Campfire", "Candy", "Deepspace",
     "Fairytale", "Firefly", "Gala", "Glow", "Horizon", "Jungle",
@@ -31,7 +33,7 @@ EFFECT_LIST = [
 ANIMATIONS = EFFECT_LIST
 EFFECT_AUTO = "Arctic"
 
-# This matches what number.py is looking for
+# Number Entities (Sliders)
 NUMBER_ENTITIES = [
     NumberEntityDescription(key="color", name="Color"),
     NumberEntityDescription(key="hue", name="Hue"),
@@ -40,7 +42,7 @@ NUMBER_ENTITIES = [
     NumberEntityDescription(key="speed", name="Speed"),
 ]
 
-# This matches what switch.py is looking for
+# Switch Entities (Toggles)
 SWITCH_ENTITIES = [
     SwitchEntityDescription(key="light_sensor", name="Light Sensor"),
     SwitchEntityDescription(key="notifications", name="Notifications"),
