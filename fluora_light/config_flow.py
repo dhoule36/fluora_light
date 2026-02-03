@@ -1,7 +1,8 @@
 from __future__ import annotations
 import voluptuous as vol
 from homeassistant import config_entries
-# Hardcoding the domain here as a fallback to fix the "Invalid Handler" error
+
+# Hardcoding these to bypass any potential const.py import errors
 DOMAIN = "fluora_light"
 
 class FluoraConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
