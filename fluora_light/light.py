@@ -1,18 +1,31 @@
-from typing import Any
+"""Light platform for Fluora."""
+from __future__ import annotations
 
-from homeassistant.components.light import (ATTR_BRIGHTNESS, PLATFORM_SCHEMA,
-                                            LightEntity, LightEntityFeature, LightEntityDescription, SUPPORT_BRIGHTNESS, SUPPORT_COLOR, SUPPORT_EFFECT, ATTR_EFFECT, ColorMode)
+from typing import Any
+import logging
+
+from homeassistant.components.light import (
+    ATTR_BRIGHTNESS,
+    ATTR_EFFECT,
+    ColorMode,
+    LightEntity,
+    LightEntityFeature,
+    LightEntityDescription,
+)
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant import config_entries
 
 from .coordinator import LightCoordinator, LightState
 from .entity import FluoraLightBaseEntity
-from .const import *
+from .const import DOMAIN, EFFECT_LIST
 
+_LOGGER = logging.getLogger(__name__)
+
+# Setting name=None ensures it uses the Device Name for the power toggle
 light_description = LightEntityDescription(
     key="light",
-    name="Light",
+    name=None,
 )
 
 async def async_setup_entry(
@@ -20,13 +33,10 @@ async def async_setup_entry(
     config_entry: config_entries.ConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
-    LOGGER.info('Setting up Fluora Light entry')
-    
-    # FIX: Extract the coordinator from the dictionary we created in __init__.py
+    """Set up Fluora Light entry."""
     data = hass.data[DOMAIN][config_entry.entry_id]
     coordinator = data["coordinator"]
     
-    # Add device using the extracted coordinator
     async_add_entities([FluoraLightEntity(coordinator, light_description)], True)
 
 
@@ -37,6 +47,7 @@ class FluoraLightEntity(FluoraLightBaseEntity, LightEntity):
     _attr_color_mode = ColorMode.BRIGHTNESS
     _attr_supported_color_modes = {ColorMode.BRIGHTNESS}
     _attr_supported_features = LightEntityFeature.EFFECT
+
     def __init__(self, coordinator: LightCoordinator, description: LightEntityDescription) -> None:
         """Initialize a FluoraLight."""
         super().__init__(coordinator, description)
@@ -44,20 +55,22 @@ class FluoraLightEntity(FluoraLightBaseEntity, LightEntity):
         self._attr_effect_list = EFFECT_LIST
 
     @property
-    def brightness(self):
-        return self.coordinator.state[LightState.BRIGHTNESS]
+    def brightness(self) -> int | None:
+        """Return the brightness of this light between 0..255."""
+        return self.coordinator.state.get(LightState.BRIGHTNESS)
 
     @property
     def effect(self) -> str | None:
         """Return the current effect."""
-        return self.coordinator.state[LightState.EFFECT]
+        return self.coordinator.state.get(LightState.EFFECT)
 
     @property
     def is_on(self) -> bool:
-        return self.coordinator.state[LightState.POWER]
+        """Return true if light is on."""
+        return self.coordinator.state.get(LightState.POWER, False)
 
-async def async_turn_on(self, **kwargs: Any) -> None:
-        """Turn on the light and update UI immediately."""
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        """Turn on the light instantly (Optimistic)."""
         # 1. Update internal state and UI instantly
         self.coordinator.state[LightState.POWER] = True
         
@@ -68,18 +81,17 @@ async def async_turn_on(self, **kwargs: Any) -> None:
             
         self.async_write_ha_state()
 
-        # 2. Send the commands to the plant in the background
+        # 2. Send commands in background
         if ATTR_BRIGHTNESS in kwargs:
             await self.coordinator.async_update_state(LightState.BRIGHTNESS, kwargs[ATTR_BRIGHTNESS])
         elif ATTR_EFFECT in kwargs:
             await self.coordinator.async_update_state(LightState.EFFECT, kwargs[ATTR_EFFECT])
         else:
-            # Just a standard power on
             await self.coordinator.async_update_state(LightState.POWER, True)
 
     async def async_turn_off(self, **kwargs: Any) -> None:
-        """Turn off the light and update UI immediately."""
+        """Turn off the light instantly (Optimistic)."""
         self.coordinator.state[LightState.POWER] = False
-        self.async_write_ha_state() # UI flips OFF now
+        self.async_write_ha_state()
         
         await self.coordinator.async_update_state(LightState.POWER, False)
