@@ -51,13 +51,7 @@ class LightCoordinator(DataUpdateCoordinator):
         self._fast_poll_interval = 5
 
         """Initialize coordinator parent"""
-        super().__init__(
-            hass,
-            LOGGER,
-            name="Fluora Light: " + self.name,
-            # let's give at least 30 seconds for initial connect to device
-            update_interval=dt.timedelta(seconds=30),
-            update_method=self.async_update,
+    super().__init__(hass, _LOGGER, name=DOMAIN, update_interval=timedelta(seconds=10))
         )
         self.ip_address = "0.0.0.0"
         self.light_socket = None
