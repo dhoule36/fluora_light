@@ -53,11 +53,12 @@ class FluoraSwitch(SwitchEntity):
     async def async_turn_on(self, **kwargs) -> None:
         """Turn on the switch."""
         if await self._api.set_value(self._route, True):
-            self._attr_is_on = True
             self.async_write_ha_state()
+            self._attr_is_on = True
     
     async def async_turn_off(self, **kwargs) -> None:
         """Turn off the switch."""
         if await self._api.set_value(self._route, False):
-            self._attr_is_on = False
             self.async_write_ha_state()
+            self._attr_is_on = False
+            
