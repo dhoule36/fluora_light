@@ -10,17 +10,28 @@ CONF_HOSTNAME = "hostname"
 CONF_PORT = "port"
 DEFAULT_PORT = 1010
 
-# API Routes used by the plant
+# API Routes
 ROUTE_STATE = "/state"
 ROUTE_SETTINGS = "/settings"
+ROUTE_ACTIVE_ANIMATION = "/state" # Route for animation selection
 
-# These keys must match the JSON keys the plant expects
+# Light States
 class LightState:
     POWER = "power"
     BRIGHTNESS = "brightness"
     EFFECT = "effect"
 
-# This is what number.py was missing
+# This matches what select.py is looking for
+EFFECT_LIST = [
+    "Arctic", "Autumn", "Borealis", "Campfire", "Candy", "Deepspace",
+    "Fairytale", "Firefly", "Gala", "Glow", "Horizon", "Jungle",
+    "Lotus", "Neon", "Ocean", "Orbit", "Pastel", "Rainbow",
+    "Saffron", "Sakura", "Solar", "Starlight", "Sunset", "Tropical"
+]
+ANIMATIONS = EFFECT_LIST
+EFFECT_AUTO = "Arctic"
+
+# This matches what number.py is looking for
 NUMBER_ENTITIES = [
     NumberEntityDescription(key="color", name="Color"),
     NumberEntityDescription(key="hue", name="Hue"),
@@ -29,15 +40,8 @@ NUMBER_ENTITIES = [
     NumberEntityDescription(key="speed", name="Speed"),
 ]
 
-# This is what switch.py needs
+# This matches what switch.py is looking for
 SWITCH_ENTITIES = [
     SwitchEntityDescription(key="light_sensor", name="Light Sensor"),
     SwitchEntityDescription(key="notifications", name="Notifications"),
-]
-EFFECT_AUTO = "Rainbow" # Or whichever effect you want as the default
-EFFECT_LIST = [
-    "Arctic", "Autumn", "Borealis", "Campfire", "Candy", "Deepspace",
-    "Fairytale", "Firefly", "Gala", "Glow", "Horizon", "Jungle",
-    "Lotus", "Neon", "Ocean", "Orbit", "Pastel", "Rainbow",
-    "Saffron", "Sakura", "Solar", "Starlight", "Sunset", "Tropical"
 ]
