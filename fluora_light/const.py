@@ -10,41 +10,24 @@ CONF_HOSTNAME = "hostname"
 CONF_PORT = "port"
 DEFAULT_PORT = 1010
 
-# API Routes
-ROUTE_STATE = "/state"
-ROUTE_SETTINGS = "/settings"
-ROUTE_REBOOT = "/reboot"
-ROUTE_RESET = "/reset"
-ROUTE_CHECK_UPDATE = "/update/check"
-ROUTE_EXECUTE_UPDATE = "/update/install"
-ROUTE_NOTIFY_SUCCESS = "/notify/success"
-ROUTE_NOTIFY_FAILURE = "/notify/failure"
-ROUTE_ACTIVE_ANIMATION = "/state"
+# Correct routes identified from your Fluora-Config.txt
+ROUTE_STATE = "/" # The root often returns the full JSON provided
+ROUTE_BRIGHTNESS = "/Uv7aMFw5P2lX"  # 
+ROUTE_POWER = "/SyYOTiXjQBjW"       # 
+ROUTE_REBOOT = "/iwaaMNQyT9lM"      # 
+ROUTE_ANIMATION_INDEX = "/tdU63ENxy4UG" # [cite: 20]
 
-# Animation & State Constants
-EFFECT_AUTO = "Arctic" 
-EFFECT_LIST = [
-    "Halloween Fade", "Holiday Fade", "Holiday Twinkle", "Sweep", 
-    "Arctic", "Autumn", "Borealis", "Campfire", "Candy", "Glow", 
-    "Jungle", "Ocean", "Pastel", "Rainbow", "Sunset", "Tropical"
+# Animation list from your specific device 
+ANIMATIONS = [
+    "LeafSwirl", "Snakes", "LeafEQ ♪", "StemEQ ♪", "HueEQ ♪", 
+    "BoomClap ♪", "HueCycle", "Rainbow", "RainbowSwirl", 
+    "RainbowBloom", "Twinkle", "LeafFade", "StemFade", 
+    "SolidColor", "Sweep", "Pulse"
 ]
-ANIMATIONS = EFFECT_LIST  # Added this to fix your latest error
 
-class LightState:
-    POWER = "power"
-    BRIGHTNESS = "brightness"
-    EFFECT = "effect"
-
-# Entity Descriptions
+# Mapping sliders to their correct routes from your dashboard 
 NUMBER_ENTITIES = [
-    NumberEntityDescription(key="color", name="Color"),
-    NumberEntityDescription(key="hue", name="Hue"),
-    NumberEntityDescription(key="saturation", name="Saturation"),
-    NumberEntityDescription(key="size", name="Size"),
-    NumberEntityDescription(key="speed", name="Speed"),
-]
-
-SWITCH_ENTITIES = [
-    SwitchEntityDescription(key="light_sensor", name="Light Sensor"),
-    SwitchEntityDescription(key="notifications", name="Notifications"),
+    NumberEntityDescription(key="/VdV1IeK61BuM", name="Color"), # [cite: 17]
+    NumberEntityDescription(key="/Vd72e0D61BuM", name="Speed"), # [cite: 18]
+    NumberEntityDescription(key="/Vd7XP0X61BuM", name="Size"),  # [cite: 19]
 ]
