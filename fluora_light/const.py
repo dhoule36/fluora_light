@@ -23,7 +23,11 @@ ROUTE_ACTIVE_ANIMATION = "/state"
 
 # Animation & State Constants
 EFFECT_AUTO = "Arctic" 
-EFFECT_LIST = ["Arctic", "Autumn", "Borealis", "Campfire", "Candy", "Deepspace", "Fairytale", "Firefly", "Gala", "Glow", "Horizon", "Jungle", "Lotus", "Neon", "Ocean", "Orbit", "Pastel", "Rainbow", "Saffron", "Sakura", "Solar", "Starlight", "Sunset", "Tropical"]
+EFFECT_LIST = [
+    "Halloween Fade", "Holiday Fade", "Holiday Twinkle", "Sweep", 
+    "Arctic", "Autumn", "Borealis", "Campfire", "Candy", "Glow", 
+    "Jungle", "Ocean", "Pastel", "Rainbow", "Sunset", "Tropical"
+]
 ANIMATIONS = EFFECT_LIST  # Added this to fix your latest error
 
 class LightState:
