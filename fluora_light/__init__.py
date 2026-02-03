@@ -1,52 +1,57 @@
+"""Initializes the Fluora Light integration."""
 from __future__ import annotations
+
 import logging
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.const import Platform
 
-from .coordinator import LightCoordinator
+from .const import DOMAIN, CONF_HOSTNAME, CONF_PORT
 from .api import FluoraAPI
-# Import CONF_HOSTNAME so the code knows what that variable is
-from .const import DOMAIN, CONF_HOSTNAME
+from .coordinator import LightCoordinator
 
-LOGGER = logging.getLogger(__name__)
+_LOGGER = logging.getLogger(__name__)
 
-PLATFORMS = [
+# List of platforms to support
+PLATFORMS: list[Platform] = [
     Platform.LIGHT,
-    Platform.SELECT,
     Platform.NUMBER,
+    Platform.SELECT,
     Platform.SWITCH,
     Platform.BUTTON,
 ]
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    """Set up from a config entry."""
+    """Set up Fluora Light from a config entry."""
+    hostname = entry.data[CONF_HOSTNAME]
+    port = entry.data[CONF_PORT]
+
+    # Initialize the API client
+    api = FluoraAPI(hostname, port)
+    
+    # Initialize the Coordinator (The Brain)
+    coordinator = LightCoordinator(hass, api)
+
+    # Fetch initial data
+    await coordinator.async_config_entry_first_refresh()
+
+    # Store the coordinator and api so light.py/number.py can access them
     hass.data.setdefault(DOMAIN, {})
-    
-    # Initialize the API helper using the hostname/IP from the config flow
-    api = FluoraAPI(hass, entry.data.get(CONF_HOSTNAME))
-    
-    # Initialize the existing Coordinator
-    coordinator = LightCoordinator(hass, entry.entry_id, entry.data)
-    
-    # Store both in a dictionary
     hass.data[DOMAIN][entry.entry_id] = {
         "coordinator": coordinator,
-        "api": api
+        "api": api,
     }
 
+    # Set up all platforms (light, number, switch, etc.)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
-    entry.async_on_unload(entry.add_update_listener(_async_update_listener))
 
     return True
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Unload a config entry."""
     unload_ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    
     if unload_ok:
         hass.data[DOMAIN].pop(entry.entry_id)
-    return unload_ok
 
-async def _async_update_listener(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Handle options update."""
-    await hass.config_entries.async_reload(entry.entry_id)
+    return unload_ok
