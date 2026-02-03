@@ -27,7 +27,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     port = entry.data[CONF_PORT]
 
     # Initialize the API client
-    api = FluoraAPI(hostname, port)
+    api = FluoraAPI(hass, hostname, port)
     
     # Initialize the Coordinator (The Brain)
     coordinator = LightCoordinator(hass, api)
