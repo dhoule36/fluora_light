@@ -1,3 +1,4 @@
+"""Constants for the Fluora Light integration."""
 import logging
 from homeassistant.components.number import NumberEntityDescription
 from homeassistant.components.switch import SwitchEntityDescription
@@ -9,17 +10,22 @@ CONF_HOSTNAME = "hostname"
 CONF_PORT = "port"
 DEFAULT_PORT = 1010
 
+# All API Routes required by button.py, select.py, etc.
 ROUTE_STATE = "/state"
 ROUTE_SETTINGS = "/settings"
 ROUTE_ACTIVE_ANIMATION = "/state"
 ROUTE_REBOOT = "/reboot"
 ROUTE_RESET = "/reset"
+ROUTE_CHECK_UPDATE = "/update/check"  # Added this to fix your current error
+ROUTE_INSTALL_UPDATE = "/update/install" # Added for completeness
 
+# Light States
 class LightState:
     POWER = "power"
     BRIGHTNESS = "brightness"
     EFFECT = "effect"
 
+# Animation Settings
 EFFECT_LIST = [
     "Arctic", "Autumn", "Borealis", "Campfire", "Candy", "Deepspace",
     "Fairytale", "Firefly", "Gala", "Glow", "Horizon", "Jungle",
@@ -29,6 +35,7 @@ EFFECT_LIST = [
 ANIMATIONS = EFFECT_LIST
 EFFECT_AUTO = "Arctic"
 
+# Number Entities (Sliders)
 NUMBER_ENTITIES = [
     NumberEntityDescription(key="color", name="Color"),
     NumberEntityDescription(key="hue", name="Hue"),
@@ -37,6 +44,7 @@ NUMBER_ENTITIES = [
     NumberEntityDescription(key="speed", name="Speed"),
 ]
 
+# Switch Entities (Toggles)
 SWITCH_ENTITIES = [
     SwitchEntityDescription(key="light_sensor", name="Light Sensor"),
     SwitchEntityDescription(key="notifications", name="Notifications"),
