@@ -1,9 +1,9 @@
 {
   "domain": "fluora_light",
   "name": "Fluora Light",
-  "version": "2.0.0",
-  "documentation": "https://github.com/morrisam74/fluora_light/blob/main/fluora_light",
-  "dependencies": [],
-  "codeowners": ["@dhoule36"],
-  "iot_class": "local_polling"
+  "version": "2.1.0",
+  "documentation": "https://github.com/morrisam74/fluora_light",
+  "config_flow": true,
+  "iot_class": "local_push",
+  "requirements": []
 }
