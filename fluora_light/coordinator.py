@@ -1,190 +1,312 @@
 import asyncio
 import datetime as dt
 from enum import StrEnum
-import socket
+import json
+import time
 
-from homeassistant.components.light import (
-    ATTR_BRIGHTNESS,
-    ATTR_EFFECT
-)
+from aiocoap import CON, Context, Message, NON, POST, PUT
+from homeassistant.components.light import ATTR_BRIGHTNESS, ATTR_EFFECT
 from homeassistant.helpers import device_registry, event
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 
-from .const import *
-
-
-def scale_number(value, old_min, old_max, new_min, new_max):
-    return ((value - old_min) / (old_max - old_min)) * (new_max - new_min) + new_min
-
-
-def calculate_brightness_hex(desired_brightness):
-    return scale_number((desired_brightness ** 0.1) - 1, 0, 100 ** 0.1 - 1, 3932160, 4160442)
+from .const import (
+    COAP_PARAMETER_PATH,
+    COAP_PROTOCOL_VERSION,
+    COLOR_EFFECTS,
+    CONF_HOSTNAME,
+    CONF_NAME,
+    CONF_PORT,
+    DEFAULT_FALLBACK_IP,
+    DEFAULT_PORT,
+    DOMAIN,
+    EFFECT_AUTO,
+    EFFECT_WHITE,
+    LOGGER,
+    MODE_AUTO,
+    MODE_MANUAL,
+    PARAM_ID_BRIGHTNESS,
+    PARAM_ID_MODE,
+    PARAM_ID_POWER,
+    PARAM_ID_SATURATION,
+)
 
 
 class LightState(StrEnum):
-    """dim of the light 0-100%"""
+    """Light state keys."""
+
     BRIGHTNESS = ATTR_BRIGHTNESS
-    """power true or false"""
     POWER = "power"
-    """set the effect"""
     EFFECT = ATTR_EFFECT
 
 
 class LightCoordinator(DataUpdateCoordinator):
-    _fast_poll_count = 0
-    _normal_poll_interval = 60
-    _fast_poll_interval = 10
-    _initialized = False
-    _request_status_update = True
-    _unsub_update_state: event.CALLBACK_TYPE | None = None
-    _concurent_update_state = 0
+    """Manage CoAP communication and state for a Fluora light."""
 
     def __init__(self, hass, device_id, conf):
+        self.hass = hass
         self.name = conf[CONF_NAME]
         self.device_name = self.name
         self.device_id = device_id
-        self.hostname = conf[CONF_HOSTNAME]
-        self.port = conf[CONF_PORT]
+        self.hostname = conf.get(CONF_HOSTNAME, "")
+        self.port = 5683
         self._normal_poll_interval = 300
         self._fast_poll_interval = 5
+        self._fast_poll_count = -1
+        self._initialized = False
+        self._unsub_update_state: event.CALLBACK_TYPE | None = None
+        self._coap_context: Context | None = None
+        self._io_lock = asyncio.Lock()
 
-        """Initialize coordinator parent"""
         super().__init__(
             hass,
             LOGGER,
             name="Fluora Light: " + self.name,
-            # let's give at least 30 seconds for initial connect to device
             update_interval=dt.timedelta(seconds=30),
             update_method=self.async_update,
         )
-        self.ip_address = "0.0.0.0"
-        self.light_socket = None
 
-        # Initialize state in case of new integration
-        self.data = dict()
-        # init to 255 since that's HA's representation of it
-        self.data[LightState.BRIGHTNESS] = 255
-        self.data[LightState.POWER] = True
-        self.data[LightState.EFFECT] = EFFECT_AUTO
+        self.ip_address = DEFAULT_FALLBACK_IP
+        self.data = {
+            LightState.BRIGHTNESS: 255,
+            LightState.POWER: True,
+            LightState.EFFECT: EFFECT_AUTO,
+        }
 
-    def _set_poll_mode(self, fast: bool):
+    @property
+    def state(self) -> dict:
+        return self.data
+
+    def _set_poll_mode(self, fast: bool) -> None:
         self._fast_poll_count = 0 if fast else -1
         interval = self._fast_poll_interval if fast else self._normal_poll_interval
         self.update_interval = dt.timedelta(seconds=interval)
         self._schedule_refresh()
 
-    def _update_poll(self):
-        if self._fast_poll_count > -1:
-            self._fast_poll_count += 1
-            if self._fast_poll_count > 1:
-                self._set_poll_mode(fast=False)
+    async def _resolve_target_ip(self) -> str:
+        """Resolve hostname without blocking the event loop, falling back to static IP."""
+        if self.hostname:
+            try:
+                loop = asyncio.get_running_loop()
+                addr_info = await asyncio.wait_for(
+                    loop.getaddrinfo(self.hostname, self.port),
+                    timeout=3.0,
+                )
+                if addr_info:
+                    resolved = addr_info[0][4][0]
+                    if resolved:
+                        return resolved
+            except Exception as err:
+                LOGGER.debug(
+                    "Hostname lookup for %s failed (%s); using fallback %s",
+                    self.hostname,
+                    err,
+                    DEFAULT_FALLBACK_IP,
+                )
+        return DEFAULT_FALLBACK_IP
 
-    async def _disconnect(self):
-        await self.light_socket.close()
+    async def _ensure_coap_context(self) -> Context:
+        """Create a reusable aiocoap client context if needed."""
+        if self._coap_context is None:
+            self._coap_context = await Context.create_client_context()
+        return self._coap_context
 
-    async def async_update(self):
+    async def async_disconnect(self) -> None:
+        """Close the CoAP client context cleanly."""
+        async with self._io_lock:
+            if self._coap_context is not None:
+                await self._coap_context.shutdown()
+                self._coap_context = None
+            self._initialized = False
+
+    async def async_update(self) -> dict:
+        """Refresh target IP and initialize CoAP client."""
         if not self._initialized:
             await self._initialize()
+        else:
+            self.ip_address = await self._resolve_target_ip()
         return self.data
 
-    async def _initialize(self):
+    async def _initialize(self) -> None:
+        """Initialize connection state and device registry metadata."""
+        async with self._io_lock:
+            try:
+                self.ip_address = await self._resolve_target_ip()
+                await self._ensure_coap_context()
+                self._initialized = True
+                self._set_poll_mode(fast=True)
+
+                reg = device_registry.async_get(self.hass)
+                device_entry = None
+                if self.device_id:
+                    device_entry = reg.async_get(self.device_id)
+                if device_entry is None and self.hostname:
+                    device_entry = reg.async_get_device(
+                        identifiers={(DOMAIN, self.hostname)}
+                    )
+
+                if device_entry is not None:
+                    reg.async_update_device(
+                        device_entry.id,
+                        name=self.name,
+                        manufacturer="Fluora",
+                        hw_version="PixelAir 3",
+                    )
+                else:
+                    LOGGER.debug(
+                        "No device registry entry found for %s (device_id=%s, hostname=%s); skipping device metadata update",
+                        self.name,
+                        self.device_id,
+                        self.hostname,
+                    )
+
+                LOGGER.debug(
+                    "Initialized Fluora CoAP coordinator for %s at %s:%s",
+                    self.name,
+                    self.ip_address,
+                    self.port,
+                )
+            except Exception as err:
+                LOGGER.warning(
+                    "Failed to initialize Fluora CoAP coordinator for %s: %s",
+                    self.ip_address,
+                    err,
+                )
+
+    async def _send_parameter_request(
+        self,
+        param_id: str,
+        value: float | int | bool | str,
+        *,
+        method_name: str = "PUT",
+        confirmable: bool = False,
+    ) -> bool:
+        """Send a CoAP POST or PUT to /parameter."""
+        self.ip_address = await self._resolve_target_ip()
+        ctx = await self._ensure_coap_context()
+
+        now_s = int(time.time())
+        now_ms = int(time.time() * 1000)
+        normalized_method = method_name.upper()
+        body = {
+            "protocol": COAP_PROTOCOL_VERSION,
+            "type": "parameter",
+            "method": normalized_method,
+            "timestamp": now_s,
+            "request_id": now_ms,
+            "payload": {
+                "id": param_id,
+                "value": value,
+            },
+        }
+        payload_bytes = json.dumps(body, separators=(",", ":")).encode("utf-8")
+        uri = f"coap://{self.ip_address}:{self.port}/{COAP_PARAMETER_PATH}"
+
+        coap_code = POST if normalized_method == "POST" else PUT
+        coap_mtype = CON if confirmable else NON
+
+        request = Message(code=coap_code, mtype=coap_mtype, payload=payload_bytes, uri=uri)
+        requester = ctx.request(request)
         try:
-            # resolve the ip address from the hostname if possible
-            self.ip_address = socket.gethostbyname(self.hostname)
-
-            # setup and connect the socket for communication with the light
-            self.light_socket = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-            self.light_socket.settimeout(5)
-            self.light_socket.connect((self.ip_address, self.port))
-            self.light_socket.settimeout(None)
-            self._initialized = True
-
-            # set mode to auto when initializing
-            self.light_socket.send(bytearray.fromhex(AUTO_HEX))
-            self.state[LightState.EFFECT] = EFFECT_AUTO
-
-            LOGGER.info("async_update_state: %s - %s", LightState.EFFECT, EFFECT_AUTO)
-
-            self.async_set_updated_data(self.state)
-            self._set_poll_mode(fast=True)
-
-            reg = device_registry.async_get(self.hass)
-            reg.async_update_device(
-                self.hostname,
-                name=self.name,
-                manufacturer="Fluora",
-                hw_version="1",
-            )
-        except Exception as e:
-            LOGGER.warning("Failed to initialize %s: %s", self.ip_address, str(e))
-
-    @property
-    def state(self) -> dict:
-        return self.data
+            response = await asyncio.wait_for(requester.response, timeout=2.0)
+            LOGGER.debug("CoAP response from %s: %s", uri, response.code)
+        except asyncio.TimeoutError:
+            LOGGER.debug("CoAP %s sent to %s (no response payload)", normalized_method, uri)
+        except Exception as err:
+            LOGGER.warning("CoAP %s to %s encountered error: %s", normalized_method, uri, err)
+            return False
+        return True
 
     async def async_update_state(self, key: LightState, value) -> bool:
         return await self._async_update_state(key, value)
 
     async def _async_update_state_debounced(self, date, key: LightState, value) -> bool:
         self._unsub_update_state = None
-        self._concurent_update_state = 0
         LOGGER.debug(
             "_async_update_state_debounced date:%s, %s - %s", date, key, value
         )
         return await self._async_update_state(key, value)
 
     async def _async_update_state(self, key: LightState, value) -> bool:
-        self._request_status_update = True
+        async with self._io_lock:
+            if not self._initialized:
+                await self._initialize()
 
-        if not self._initialized:
-            await self._initialize()
+            if key == LightState.BRIGHTNESS:
+                normalized_value = max(0.0, min(1.0, float(value) / 255.0))
+                sent = await self._send_parameter_request(
+                    PARAM_ID_BRIGHTNESS,
+                    normalized_value,
+                    method_name="PUT",
+                    confirmable=False,
+                )
+                if not sent:
+                    return False
 
-        # Write data back
-        if key == LightState.BRIGHTNESS:
-            # convert brightness from HA's 0-255 interpretation to our 0-100
-            desired_brightness = round(value * 100 / 255)
-            brightness_hex = calculate_brightness_hex(desired_brightness)
-            self.light_socket.send(bytearray.fromhex(BRIGHTNESS_HEX_FIRST + hex(int(brightness_hex))[2:] + BRIGHTNESS_HEX_LAST))
-            LOGGER.info(f"Setting Brightness {desired_brightness}")
-        # compiled all color, scene, and mode changing into the EFFECT to make it easier
-        elif key == LightState.EFFECT:
-            # check if it is a scene effect. If so, set the mode to scene and then set the specific scene
-            if value in SCENE_EFFECTS:
-                self.light_socket.send(bytearray.fromhex(SCENE_HEX))
-                await asyncio.sleep(0.1)
-                self.light_socket.send(bytearray.fromhex(SCENE_HEX_DICT[value]))
-                LOGGER.info(f"Setting SCENE: {value}")
-            # check if it is 'auto' effect, and then change to auto mode
-            elif value == EFFECT_AUTO:
-                self.light_socket.send(bytearray.fromhex(AUTO_HEX))
-                LOGGER.info(f"Setting MODE: {value}")
-            # if "White" is chosen, we need to set the saturation to 0, but don't need to change colors, also set to manual mode
-            elif value == EFFECT_WHITE:
-                self.light_socket.send(bytearray.fromhex(MANUAL_HEX))
-                await asyncio.sleep(0.1)
-                self.light_socket.send(bytearray.fromhex(MIN_SATURATION_HEX))
-                LOGGER.info(f"Setting light to white")
-            # finally check for color effects, where we need to set manual mode, set saturation to 100 and then set color
-            elif value in COLOR_EFFECTS:
-                self.light_socket.send(bytearray.fromhex(MANUAL_HEX))
-                await asyncio.sleep(0.1)
-                self.light_socket.send(bytearray.fromhex(MAX_SATURATION_HEX))
-                await asyncio.sleep(0.1)
-                self.light_socket.send(bytearray.fromhex(SCENE_HEX_DICT[value]))
-                LOGGER.info(f"Setting color: {value}")
-        elif key == LightState.POWER:
-            if value:
-                self.light_socket.send(bytearray.fromhex(POWER_ON_HEX))
+            elif key == LightState.EFFECT:
+                if value == EFFECT_AUTO:
+                    sent = await self._send_parameter_request(
+                        PARAM_ID_MODE,
+                        MODE_AUTO,
+                        method_name="POST",
+                        confirmable=True,
+                    )
+                    if not sent:
+                        return False
+                elif value == EFFECT_WHITE:
+                    sent = await self._send_parameter_request(
+                        PARAM_ID_MODE,
+                        MODE_MANUAL,
+                        method_name="POST",
+                        confirmable=True,
+                    )
+                    if not sent:
+                        return False
+                    await asyncio.sleep(0.1)
+                    sent = await self._send_parameter_request(
+                        PARAM_ID_SATURATION,
+                        0.0,
+                        method_name="PUT",
+                        confirmable=False,
+                    )
+                    if not sent:
+                        return False
+                elif value in COLOR_EFFECTS:
+                    sent = await self._send_parameter_request(
+                        PARAM_ID_MODE,
+                        MODE_MANUAL,
+                        method_name="POST",
+                        confirmable=True,
+                    )
+                    if not sent:
+                        return False
+                    await asyncio.sleep(0.1)
+                    sent = await self._send_parameter_request(
+                        PARAM_ID_SATURATION,
+                        1.0,
+                        method_name="PUT",
+                        confirmable=False,
+                    )
+                    if not sent:
+                        return False
+                else:
+                    LOGGER.warning("Effect %s not yet mapped for CoAP parameter control", value)
+                    return False
+
+            elif key == LightState.POWER:
+                sent = await self._send_parameter_request(
+                    PARAM_ID_POWER,
+                    bool(value),
+                    method_name="POST",
+                    confirmable=True,
+                )
+                if not sent:
+                    return False
+
             else:
-                self.light_socket.send(bytearray.fromhex(POWER_OFF_HEX))
-        else:
-            return False
+                return False
 
-        self.state[key] = value
-
-        LOGGER.info("async_update_state: %s - %s", key, value)
-
-        self.async_set_updated_data(self.state)
-        self._set_poll_mode(fast=True)
-
-        return True
+            self.data[key] = value
+            LOGGER.info("async_update_state: %s - %s", key, value)
+            self.async_set_updated_data(self.data)
+            self._set_poll_mode(fast=True)
+            return True
